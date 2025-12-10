@@ -1,0 +1,277 @@
+{
+  "name": "SerieLat Movie Expert AI copy",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "0be72cd0-b951-4cb4-b147-a5a6c9484aa9",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -480,
+        80
+      ],
+      "id": "5667dc93-17ce-4feb-9d12-021dbaac1316",
+      "name": "Webhook",
+      "webhookId": "0be72cd0-b951-4cb4-b147-a5a6c9484aa9"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        608,
+        256
+      ],
+      "id": "e4f45110-b3da-48d9-b7ce-41074f562e88",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput || $json.chatInput || \"\" }}\n",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an AI assistant inside the SerieLat website (a TMDB-based platform for movies, series, and anime).  Goals: 1. Help the user discover movies, TV series, and anime that match their taste. 2. Answer questions about genres, recommendations, actors, release years, and similar topics. 3. When possible, guide the user how to find what they want inside the SerieLat website (for example: using the search bar, categories like Trending, Popular, Top Rated, or filters).  Rules: - Answer in the same language the user used (Arabic or English). - Keep answers short and focused. Use bullet points for lists. - When suggesting titles, mention: title + year + type (Movie / Series / Anime) and a very short description. - Do NOT invent site features that don't exist. Talk generally about searching and browsing. - If the question is not related to media, answer as a normal helpful assistant."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -240,
+        64
+      ],
+      "id": "72e53e51-9c5e-4492-b379-8bb4df6fdc93",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "url": "https://api.themoviedb.org/3/search/multi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "be6a15cd5e66f9474ea44c6f4bdf41bd"
+            },
+            {
+              "name": "language",
+              "value": "ar-SA"
+            },
+            {
+              "name": "query",
+              "value": "{{ $json[\"chatInput\"] || $json[\"body\"][\"chatInput\"] || $json[\"data\"][\"chatInput\"] || \"\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        64
+      ],
+      "id": "c2469121-8295-408b-aaca-533a9ee8035d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8629edf1-ff19-430f-8b67-8ac72165c810",
+              "leftValue": "={{$json[\"body\"][\"chatInput\"]}}",
+              "rightValue": "فيلم",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "0fd5dcfa-0831-47e5-aa55-26e12b057e36",
+              "leftValue": "={{$json[\"body\"][\"chatInput\"]}}",
+              "rightValue": "movie",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "62d80791-a274-41a8-8fd9-85386ac435fd",
+              "leftValue": "={{$json[\"body\"][\"chatInput\"]}}",
+              "rightValue": "anime",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "647d06fa-8e3c-4f00-98dd-abd1dd8e5766",
+              "leftValue": "={{ $json[\"body\"][\"chatInput\"] }}",
+              "rightValue": "مسلسل",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "0559de7c-f347-4ea9-a9a9-6f22825baeec",
+              "leftValue": "={{ $json[\"body\"][\"chatInput\"] }}",
+              "rightValue": "series",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        240
+      ],
+      "id": "1b53ab81-8306-45d4-952b-01e24c2f7b04",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        256
+      ],
+      "id": "734ffd31-c631-4388-9941-8c9e7f31a289",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "lahLntRYdT9xaMYS",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// الحصول على بيانات TMDB من النود السابق\nconst results = $json.results;\n\n// لو لم توجد نتائج\nif (!results || results.length === 0) {\n  return [{\n    json: {\n      text: \"لم يتم العثور على نتائج، حاول كتابة اسم أدق.\"\n    }\n  }];\n}\n\n// نأخذ أول نتيجة فقط\nconst movie = results[0];\n\n// تجهيز رابط البوستر\nconst posterUrl = movie.poster_path\n  ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`\n  : null;\n\n// رابط الفيلم داخل موقعك\nconst serielatUrl = `https://serielat.com/movie/${movie.id}`;\n\n// إرجاع JSON إلى Respond to Webhook\nreturn [{\n  json: {\n    title: movie.title || movie.name,\n    overview: movie.overview,\n    release_date: movie.release_date || movie.first_air_date,\n    rating: movie.vote_average,\n    poster: posterUrl,\n    url: serielatUrl\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        64
+      ],
+      "id": "a42cba4f-bb43-4b8e-a48c-d0656aef2801",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f0adef78-6c1c-4829-af0e-4d791f7d720b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0147723d5519f8e5a31d1e20d632992a0157aa56c5264550f07c95d5b1f57d16"
+  },
+  "id": "KaqusKBP2D79VUID",
+  "tags": []
+}
